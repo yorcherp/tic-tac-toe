@@ -56,3 +56,90 @@ const setupGame = (name1, chosenMark, name2) => {
 
     return [player1, player2];
 };
+
+//  Combinaciones ganadoras
+
+const winningCombinations = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],// Horizontales
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],// Verticales
+    [0, 4, 8], [2, 4, 6]            // Diagonales
+]
+
+// Controlador de partida
+
+const GameController = (function(playerOneName = "Jugador 1", playerTwoName = "Jugador 2") {
+    //1. Crear los 2 jugadores usando la Factory Functions
+    const players = [
+        createPlayer(playerOneName, "X"),
+        createPlayer(playerTwoName, "O")
+    ];
+
+    let activePlayer = players[0];
+    let isGameOver = false;
+
+    // Cambiar de turno
+    const switchPlayerTurn = () => {
+        activePlayer = activePlayer === players[0] ? players[1] : players[0];
+    };
+
+    const getActivePlayer = () => activePlayer;
+
+    // Comprobar si hay ganador usando el arreglo de combinaciones
+    const checkWin = () => {
+        const board = Gameboard.getBoard();
+        return winningCombinations.some(combination => {
+            return combination.every(index => board[index] === activePlayer.mark);
+        });
+    };
+
+    // Comprobar si el tablero esta lleno sin ganador (empate)
+    const checkTie = () => {
+        const board = Gameboard.getBoard();
+        return board.every(cell => cell !== "");
+    };
+
+    //2. Ejecutar un turno
+    const playRound = (index) => {
+        if (isGameOver) {
+            console.log("El juego ya ha terminado. Reinicia para volver a jugar");
+            return;
+        };
+    
+        // Intentar colocar marca en el tablero
+        const success = Gameboard.setCell(index, activePlayer.mark);
+
+        if (!success) {
+            console.log("Casilla ocupada. Elige otra.");
+            return;
+            };
+
+        //3. Verificar condicion de victoria
+        if (checkWin()) {
+            isGameOver = true;
+            console.log(`¡${activePlayer.name} ha ganado la partida! 🎉`);
+            return;
+        };
+    
+        //4. Verificar empate
+        if(checkTie()) {
+            isGameOver = true;
+            console.log("¡Es un empate! 🤝");
+        };
+
+        // Si el juego sigue,l cambiamos de turno
+        switchPlayerTurn();
+        console.log(`Turno de: ${activePlayer.name}`);
+    };
+    
+    const resetGame = () => {
+        Gameboard.resetBoard();
+        activePlayer = players[0];
+        isGameOver = false;
+    };
+
+    return {
+        playRound,
+        getActivePlayer,
+        resetGame
+    };
+})();

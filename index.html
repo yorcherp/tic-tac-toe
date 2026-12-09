@@ -7,5 +7,20 @@
     <script src="./script.js" defer></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body></body>
+  <body>
+    <div class="container">
+      <h1>Tic Tac Toe</h1>
+
+      <!-- Elemento para mostrar mensajes de turno, ganador o empate  -->
+      <div id="status-display" class="status-display">
+        Turno de: Jugador 1(X)
+      </div>
+
+      <!-- Contenedor del tablero (JS crea las celdas aqui) -->
+      <div id="board" class="board"></div>
+
+      <!-- Boton para reiniciar la partida -->
+      <button id="restart-btn" class="restart-btn">Reiniciar Partida</button>
+    </div>
+  </body>
 </html>
