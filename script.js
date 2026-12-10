@@ -61,8 +61,8 @@ const winningCombinations = [
     const GameController = (function() { 
         // 1\. VARIABLES DE ESTADO (Al inicio del módulo) 
         let players = [
-            createPlayer(playerOneName, "X"), 
-            createPlayer(playerTwoName, "O") 
+            createPlayer("Jugador 1", "X"), 
+            createPlayer("Jugador 2", "O") 
         ];
         let activePlayer = players[0]; 
         let isGameOver = false; 
@@ -76,6 +76,7 @@ const winningCombinations = [
         const getActivePlayer = () => activePlayer; 
         const getIsGameOver = () => isGameOver; // 👈 NUEVO 
         const getWinner = () => winner; // 👈 NUEVO
+        const getPlayers = () => players;
 
         // 3\. COMPROBACIONES
         const checkWin = () => { 
@@ -131,13 +132,14 @@ const winningCombinations = [
         getActivePlayer, 
         getIsGameOver,
         getWinner,
-        startNewGame 
+        startNewGame,
+        getPlayers
     }; 
 })();
 
 //Modulo displaycontroller//
 
-const displaycontroller = (function() {
+const displayController = (function() {
     const boardElement = document.getElementById("board");
     const statusElement = document.getElementById("status-display");
     const restartBtn = document.getElementById("restart-btn");
@@ -149,7 +151,7 @@ const displaycontroller = (function() {
     startForm.addEventListener("submit", (event) =>{
         event.preventDefault();
         const player1Name = player1Input.value.trim();
-        const player2Name = player2Input.value.trim()
+        const player2Name = player2Input.value.trim();
         
         GameController.startNewGame(player1Name, player2Name);
 
@@ -159,7 +161,12 @@ const displaycontroller = (function() {
 
         //Escuchar evento del boton reiniciar
     restartBtn.addEventListener("click", () => {
-        GameController.startNewGame();
+        const players = GameController.getPlayers();
+
+        GameController.startNewGame(
+            players[0].name,
+            players[1].name    
+        );
         updateDisplay();
     });
 
