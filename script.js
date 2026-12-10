@@ -2,7 +2,7 @@
 
 const Gameboard = (function() { 
     //Variable privada
-    ["", "", "", "", "", "", "", "", ""];
+    const board = ["", "", "", "", "", "", "", "", ""];
     
     // metodos publicos para exponer
     const getBoard = () => board;
@@ -38,14 +38,6 @@ const createPlayer = (name, mark) => {
 
 const availableMarks = ["X", "O"];
 
-const player2Mark = player1Mark === "X" ? "O" : "X";
-
-const name1 = prompt("Nombre del Jugador 1:");
-const mark1 = prompt(`${name1}, elige tu marca (X u O):`).toUpperCase();
-const name2 = prompt("Nombre del Jugador 2:");
-
-const[p1, p2] = setupGame(name1, mark1, name2)
-
 const setupGame = (name1, chosenMark, name2) => {
     //1. Asignar la marca restante automaticamente
     const mark2 = chosenMark === "X" ? "O" : "X";
@@ -66,80 +58,152 @@ const winningCombinations = [
 ]
 
 // Controlador de partida
+    const GameController = (function() { 
+        // 1\. VARIABLES DE ESTADO (Al inicio del módulo) 
+        let players = [
+            createPlayer(playerOneName, "X"), 
+            createPlayer(playerTwoName, "O") 
+        ];
+        let activePlayer = players[0]; 
+        let isGameOver = false; 
+        let winner = null;         // 👈 NUEVA VARIABLE: Guarda al ganador o "tie" (empate)
 
-const GameController = (function(playerOneName = "Jugador 1", playerTwoName = "Jugador 2") {
-    //1. Crear los 2 jugadores usando la Factory Functions
-    const players = [
-        createPlayer(playerOneName, "X"),
-        createPlayer(playerTwoName, "O")
-    ];
+        // 2\. MÉTODOS DE LECTURA DE ESTADO
+        const switchPlayerTurn = () => { 
+            activePlayer = activePlayer === players[0] ? players[1] : players[0]; 
+        }; 
+        
+        const getActivePlayer = () => activePlayer; 
+        const getIsGameOver = () => isGameOver; // 👈 NUEVO 
+        const getWinner = () => winner; // 👈 NUEVO
 
-    let activePlayer = players[0];
-    let isGameOver = false;
-
-    // Cambiar de turno
-    const switchPlayerTurn = () => {
-        activePlayer = activePlayer === players[0] ? players[1] : players[0];
-    };
-
-    const getActivePlayer = () => activePlayer;
-
-    // Comprobar si hay ganador usando el arreglo de combinaciones
-    const checkWin = () => {
-        const board = Gameboard.getBoard();
-        return winningCombinations.some(combination => {
-            return combination.every(index => board[index] === activePlayer.mark);
-        });
-    };
-
-    // Comprobar si el tablero esta lleno sin ganador (empate)
-    const checkTie = () => {
-        const board = Gameboard.getBoard();
-        return board.every(cell => cell !== "");
-    };
-
-    //2. Ejecutar un turno
-    const playRound = (index) => {
-        if (isGameOver) {
-            console.log("El juego ya ha terminado. Reinicia para volver a jugar");
-            return;
+        // 3\. COMPROBACIONES
+        const checkWin = () => { 
+            const board = Gameboard.getBoard(); 
+            return winningCombinations.some(combination => {
+                return combination.every(index => board[index] === activePlayer.mark);
+            });
         };
-    
-        // Intentar colocar marca en el tablero
-        const success = Gameboard.setCell(index, activePlayer.mark);
-
-        if (!success) {
-            console.log("Casilla ocupada. Elige otra.");
-            return;
-            };
-
-        //3. Verificar condicion de victoria
-        if (checkWin()) {
-            isGameOver = true;
-            console.log(`¡${activePlayer.name} ha ganado la partida! 🎉`);
-            return;
+        const checkTie = () => {
+            const board = Gameboard.getBoard(); 
+            return board.every(cell => cell !== ""); 
         };
-    
-        //4. Verificar empate
-        if(checkTie()) {
-            isGameOver = true;
-            console.log("¡Es un empate! 🤝");
-        };
+        
+        //4\. LÓGICA DE CADA TURNO 
+        
+        const playRound = (index) => {
+            if (isGameOver) return;
+                const success = Gameboard.setCell(index, activePlayer.mark); 
+            if (!success) return;
 
-        // Si el juego sigue,l cambiamos de turno
+            // Si alguien gana, guardamos el jugador activo en 'winner'
+            if (checkWin()) { 
+                isGameOver = true; 
+                winner = activePlayer; // 👈 ACTUALIZADO return; 
+                return;    
+            } 
+            
+            // Si hay empate, guardamos "tie" en 'winner' 
+            if (checkTie()) { 
+                isGameOver = true; 
+                winner = "tie"; // 👈 ACTUALIZADO 
+                return; 
+            } 
+        
         switchPlayerTurn();
-        console.log(`Turno de: ${activePlayer.name}`);
-    };
-    
-    const resetGame = () => {
-        Gameboard.resetBoard();
-        activePlayer = players[0];
-        isGameOver = false;
-    };
+     }; 
+        
+     // 5\. INICIAR O REINICIAR LA PARTIDA CON NUEVOS NOMBRES 
+        const startNewGame = (p1Name, p2Name) => { // 👈 NUEVA FUNCIÓN 
+            players = [ 
+                createPlayer(p1Name || "Jugador 1", "X"), 
+                createPlayer(p2Name || "Jugador 2", "O") 
+            ]; 
+            activePlayer = players[0]; 
+            isGameOver = false; 
+            winner = null; 
+            Gameboard.resetBoard(); 
+        };
+        
+    //6\. OBJETO DE RETORNO (Exponemos lo que displayController necesita) 
+    return { 
+        playRound, 
+        getActivePlayer, 
+        getIsGameOver,
+        getWinner,
+        startNewGame 
+    }; 
+})();
+
+//Modulo displaycontroller//
+
+const displaycontroller = (function() {
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status-display");
+    const restartBtn = document.getElementById("restart-btn");
+
+    const startForm = document.getElementById("start-form");
+    const player1Input = document.getElementById("player1");
+    const player2Input = document.getElementById("player2");
+
+    startForm.addEventListener("submit", (event) =>{
+        event.preventDefault();
+        const player1Name = player1Input.value.trim();
+        const player2Name = player2Input.value.trim()
+        
+        GameController.startNewGame(player1Name, player2Name);
+
+        updateDisplay();
+    })
+
+
+        //Escuchar evento del boton reiniciar
+    restartBtn.addEventListener("click", () => {
+        GameController.startNewGame();
+        updateDisplay();
+    });
+
+    const updateDisplay = () => {
+        // Limpiamos el contenido previo del tablero
+        boardElement.innerHTML = "";
+        const board = Gameboard.getBoard();
+        const activePlayer = GameController.getActivePlayer();
+
+        //Actualizamos mensaje de estado
+        if (GameController.getIsGameOver()) {
+
+            if(GameController.getWinner() === "tie") {
+                statusElement.textContent = "La partida quedo en empate";
+            } else {
+                statusElement.textContent = 
+                `¡${GameController.getWinner().name} (${GameController.getWinner().mark}) ha ganado!`;
+            }
+
+        } else {
+                statusElement.textContent =
+                `Turno de: ${activePlayer.name} (${activePlayer.mark})`
+        };
+
+        //Renderizamos cada celda
+        board.forEach((cellValue, index) => {
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+            cell.dataset.index = index;
+            cell.textContent = cellValue;
+            
+            //Escuchamos el click en cada casilla
+            cell.addEventListener("click", () => {
+            GameController.playRound(index);
+            updateDisplay(); // Volvemos a renderizar el estado actualizado
+            });
+
+            boardElement.appendChild(cell);
+        });
+        };
+
+    updateDisplay();
 
     return {
-        playRound,
-        getActivePlayer,
-        resetGame
+        updateDisplay
     };
 })();

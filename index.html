@@ -8,6 +8,28 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <form id="start-form" class="player-form">
+      <div class="input-group">
+        <label for="player1">Jugador 1 (X):</label>
+        <input
+          type="text"
+          id="player1"
+          placeholder="Nombre Jugador 1"
+          required
+        />
+      </div>
+      <div class="input-group">
+        <label for="player2">Jugador 2 (O):</label>
+        <input
+          type="text"
+          id="player2"
+          placeholder="Nombre Jugador 2"
+          required
+        />
+      </div>
+      <button type="submit" id="start-btn">Iniciar Juego</button>
+    </form>
+
     <div class="container">
       <h1>Tic Tac Toe</h1>
 
